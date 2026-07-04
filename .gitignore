@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -154,16 +154,26 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
-# PyCharm
-#  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#  and can be added to the global gitignore or merged into this file.  For a more nuclear
-#  option (not recommended) you can uncomment the following to ignore the entire idea folder.
+# PyCharm / JetBrains
 #.idea/
 .langgraph_api/
 
-# Local env (contains API keys)
+# Local env files (contain API keys — never commit these)
 .env
+.env.local
+*.env.local
 
-# Runtime data (graphs, paper analyses)
+# Runtime data (ChromaDB, uploaded files, knowledge graphs)
 data/
+backend/data/
+
+# Next.js build output & dependencies
+frontend/.next/
+frontend/node_modules/
+frontend/out/
+frontend/*.tsbuildinfo
+*.tsbuildinfo
+
+# LangGraph / pip build artifacts
+*.egg-info/
+agent.egg-info/

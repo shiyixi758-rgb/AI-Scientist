@@ -6,13 +6,15 @@ Architecture:
     START → date_injector → supervisor_subgraph → END
 
     supervisor_subgraph (Tool-Calling Supervisor):
-      ├── transfer_to_paper_search_expert  → paper_search_expert (ReAct)
-      ├── transfer_to_paper_analyze_expert → paper_analyze_expert (ReAct)
-      ├── transfer_to_graph_expert         → graph_expert (ReAct)
-      └── transfer_to_profile_expert       → profile_expert (ReAct)
+      ├── paper_search_expert  — arXiv + web search for new papers
+      ├── paper_analyze_expert — deep analysis of a specific paper
+      ├── graph_expert         — build / query citation / evolution graphs
+      ├── rag_expert           — semantic search over user's LOCAL paper library
+      ├── code_expert          — search & analyse user's LOCAL code repository
+      └── profile_expert       — read / update user research profile (USER.md)
 
-date_injector: Injects the current date at runtime so the LLM correctly
-interprets relative time expressions like "近两个月" or "latest papers".
+date_injector: Injects the real-time date so relative expressions like
+"近两个月" or "latest papers" are interpreted correctly on every request.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ from agent.tools.file_ops import (
     write_user_profile,
 )
 from agent.tools.paper_graph import build_graph_from_knowledge, list_graphs, query_graph
+from agent.tools.rag import code_search, rag_search, recommend_papers
 from agent.tools.web_search import web_search
 
 # ── LLM ───────────────────────────────────────────────────────────────────────
@@ -104,11 +107,24 @@ You coordinate a team of specialist research agents. Delegate tasks using the
 transfer tools — never answer paper-related questions yourself.
 
 Delegation rules:
-- paper_search_expert : find / recommend / discover papers on a topic.
+- paper_search_expert : find / recommend / discover papers on arXiv or the web.
 - paper_analyze_expert: deep-dive analysis of a specific paper (by title or ID).
 - graph_expert        : build or query a citation / influence evolution graph.
+- rag_expert          : semantic search over the user's LOCAL paper library or
+                        get personalised recommendations from ingested PDFs.
+                        Use for Scenarios 1-8 that involve the user's own library.
+- code_expert         : search and analyse the user's LOCAL code repository.
+                        Use when the question involves their own code files,
+                        functions, TODOs, or code ↔ paper tracing.
 - profile_expert      : ONLY when the user explicitly asks to view or update
                         their research profile or reading list.
+
+Routing guidance:
+- "which of MY papers / what does my code do / relate my code to papers"
+  → rag_expert and/or code_expert
+- "find new papers on topic X" → paper_search_expert
+- "analyse this specific paper" → paper_analyze_expert
+- "show the knowledge graph / evolution" → graph_expert
 
 For greetings or off-topic questions, respond directly without delegating.
 After a specialist agent responds, decide if more steps are needed or summarise
@@ -154,8 +170,39 @@ def build_graph():
         prompt=SystemMessage(content=_skill("user_profile")),
     )
 
+    rag_agent = create_react_agent(
+        llm,
+        tools=[rag_search, recommend_papers, read_user_profile],
+        name="rag_expert",
+        prompt=SystemMessage(content=(
+            "You are a RAG (retrieval-augmented generation) specialist. "
+            "You have access to the user's LOCAL paper library via rag_search and "
+            "personalised paper recommendations via recommend_papers. "
+            "Use these tools to answer questions about the user's own stored papers, "
+            "find relevant papers from their library, and provide recommendations. "
+            "Always cite paper titles and sections in your answers."
+        )),
+    )
+
+    code_agent = create_react_agent(
+        llm,
+        tools=[code_search, rag_search, read_user_profile],
+        name="code_expert",
+        prompt=SystemMessage(content=(
+            "You are a code analysis specialist. You can search the user's local "
+            "code repository with code_search and cross-reference findings with "
+            "their paper library using rag_search. "
+            "Use code_search to find functions, TODOs, and code patterns. "
+            "Then use rag_search to find which papers the code might implement or relate to. "
+            "Be specific: cite file paths, function names, line numbers, and paper titles."
+        )),
+    )
+
     supervisor_workflow = create_supervisor(
-        agents=[paper_search_agent, paper_analyze_agent, graph_agent, profile_agent],
+        agents=[
+            paper_search_agent, paper_analyze_agent, graph_agent,
+            rag_agent, code_agent, profile_agent,
+        ],
         model=_get_llm(temperature=0.0),
         prompt=_soul() + "\n\n" + _SUPERVISOR_INSTRUCTIONS,
         output_mode="last_message",
