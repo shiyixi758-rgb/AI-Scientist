@@ -5,7 +5,7 @@ description: Build and visualize a research paper evolution graph showing citati
 
 # Skill: Research Evolution Graph
 
-Use the `mcp_paper_graph_paper_graph` tool to build citation graphs that show
+Use `build_graph_from_knowledge` to build citation graphs that show
 how research ideas evolved over time.
 
 ## When to use
@@ -16,7 +16,7 @@ how research ideas evolved over time.
 
 ## Tool name
 
-`mcp_paper_graph_paper_graph`
+`build_graph_from_knowledge`, `query_graph`, and `list_graphs`
 
 ---
 
@@ -27,8 +27,7 @@ and their relationships. This uses arXiv for metadata and requires NO external
 citation API — so it **never hits rate limits**.
 
 ```
-mcp_paper_graph_paper_graph(
-    action="build_from_knowledge",
+build_graph_from_knowledge(
     graph_name="video-gen-2025",
     paper_ids=[
         "1503.03585",   # NCSN (score-based)
@@ -62,51 +61,30 @@ or explicit citations to identify which papers directly influenced others.
 
 ---
 
-## Fallback: build (auto-fetches citations, may hit rate limits)
-
-Only use if you don't know the paper relationships and need to discover them automatically.
-
-```
-mcp_paper_graph_paper_graph(
-    action="build",
-    paper_ids=["2412.03603", "2503.20314"],
-    graph_name="video-gen-2025",
-    depth=1,
-    direction="references",
-    max_neighbors=5
-)
-```
-
-⚠️ This fetches from external citation APIs and **may hit rate limits** for recent arXiv papers.
-If it fails, switch to `build_from_knowledge` instead.
-
----
-
 ## Explore and query the graph
 
 After building, run queries on the saved graph:
 
 ```
 # Graph statistics
-mcp_paper_graph_paper_graph(action="query", graph_name="video-gen-2025", query_type="summary")
+query_graph(graph_name="video-gen-2025", query_type="summary")
 
 # Most influential papers (PageRank)
-mcp_paper_graph_paper_graph(action="query", graph_name="video-gen-2025", query_type="influential")
+query_graph(graph_name="video-gen-2025", query_type="influential")
 
 # What does HunyuanVideo build on?
-mcp_paper_graph_paper_graph(action="query", graph_name="video-gen-2025",
+query_graph(graph_name="video-gen-2025",
     query_type="ancestors", source_id="arxiv:2412.03603")
 
 # Citation path between two papers
-mcp_paper_graph_paper_graph(action="query", graph_name="video-gen-2025",
+query_graph(graph_name="video-gen-2025",
     query_type="path", source_id="arxiv:2503.20314", target_id="arxiv:1503.03585")
 ```
 
 ## Add more papers
 
 ```
-mcp_paper_graph_paper_graph(
-    action="build_from_knowledge",
+build_graph_from_knowledge(
     graph_name="video-gen-2025",
     paper_ids=["2302.05543"],   # new paper to add
     edges=[["2412.03603", "2302.05543"]]
@@ -116,7 +94,7 @@ mcp_paper_graph_paper_graph(
 ## List saved graphs
 
 ```
-mcp_paper_graph_paper_graph(action="list")
+list_graphs()
 ```
 
 ---
@@ -124,12 +102,11 @@ mcp_paper_graph_paper_graph(action="list")
 ## After building
 
 1. Report stats: number of papers (nodes), edges, year range.
-2. Tell the user: "Open `~/.nanobot/workspace/papers/graphs/<name>.html` in your browser to see the interactive visualization. Node color = year (blue=newest, red=oldest). Node size = citation count."
+2. Tell the user to open the HTML path returned by `build_graph_from_knowledge`.
 3. Show top influential papers from `query_type="influential"`.
 4. Offer to find citation paths between specific papers.
 
 ## Error handling
 
 - "Paper not found" → wrong arXiv ID, search with `web_search` first.
-- Rate limit error on `build` → switch to `build_from_knowledge` with your knowledge of the paper relationships.
 - arXiv fetch failed → graph is still built, but nodes show IDs instead of titles.

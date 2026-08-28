@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/profile", tags=["profile"])
+from agent.config import workspace_dir
 
-_WORKSPACE = Path(os.environ.get("WORKSPACE_DIR", "./data"))
-_PROFILE_PATH = _WORKSPACE / "USER.md"
+router = APIRouter(prefix="/profile", tags=["profile"])
 
 
 class ProfilePatch(BaseModel):
@@ -21,14 +17,16 @@ class ProfilePatch(BaseModel):
 @router.get("")
 def get_profile():
     """Return the current user research profile (USER.md)."""
-    if not _PROFILE_PATH.exists():
+    profile_path = workspace_dir() / "USER.md"
+    if not profile_path.exists():
         return {"content": ""}
-    return {"content": _PROFILE_PATH.read_text(encoding="utf-8")}
+    return {"content": profile_path.read_text(encoding="utf-8")}
 
 
 @router.patch("")
 def update_profile(patch: ProfilePatch):
     """Overwrite the user profile with new content."""
-    _WORKSPACE.mkdir(parents=True, exist_ok=True)
-    _PROFILE_PATH.write_text(patch.content, encoding="utf-8")
+    workspace = workspace_dir()
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "USER.md").write_text(patch.content, encoding="utf-8")
     return {"status": "updated"}

@@ -73,6 +73,42 @@ def _extract_sections(full_text: str) -> list[dict[str, str]]:
     return sections
 
 
+def _page_chunks(page_texts: list[str], max_chars: int = 800) -> list[dict[str, Any]]:
+    """Create page-located chunks without cutting across sentence boundaries."""
+    chunks: list[dict[str, Any]] = []
+    for page_number, raw_text in enumerate(page_texts, start=1):
+        text = _clean(raw_text)
+        if not text:
+            continue
+        sentences = [
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?。！？])\s+", text)
+            if sentence.strip()
+        ]
+        current: list[str] = []
+        current_length = 0
+        page_chunks: list[str] = []
+        for sentence in sentences:
+            added = len(sentence) + (1 if current else 0)
+            if current and current_length + added > max_chars:
+                page_chunks.append(" ".join(current))
+                current = []
+                current_length = 0
+            current.append(sentence)
+            current_length += len(sentence) + (1 if len(current) > 1 else 0)
+        if current:
+            page_chunks.append(" ".join(current))
+        for chunk_index, content in enumerate(page_chunks, start=1):
+            chunks.append(
+                {
+                    "title": f"page_{page_number}_chunk_{chunk_index}",
+                    "content": content,
+                    "page": page_number,
+                }
+            )
+    return chunks
+
+
 def parse_pdf(pdf_path: str | Path) -> dict[str, Any]:
     """Parse an academic PDF and return structured content.
 
@@ -85,7 +121,8 @@ def parse_pdf(pdf_path: str | Path) -> dict[str, Any]:
     pdf_path = Path(pdf_path)
     doc = fitz.open(str(pdf_path))
 
-    full_text = "\n".join(page.get_text() for page in doc)
+    page_texts = [page.get_text() for page in doc]
+    full_text = "\n".join(page_texts)
 
     title = _extract_title(doc)
     abstract = _extract_abstract(full_text)
@@ -95,6 +132,7 @@ def parse_pdf(pdf_path: str | Path) -> dict[str, Any]:
         "title": title,
         "abstract": abstract,
         "sections": sections,
+        "page_chunks": _page_chunks(page_texts),
         "full_text": full_text[:15000],
         "num_pages": len(doc),
         "metadata": {

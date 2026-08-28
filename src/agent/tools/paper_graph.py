@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,11 +17,12 @@ import httpx
 import networkx as nx
 from langchain_core.tools import tool
 
+from agent.config import graphs_dir
+
 # ── Workspace path ─────────────────────────────────────────────────────────────
 
 def _graphs_dir() -> Path:
-    base = Path(os.getenv("WORKSPACE_DIR", Path.home() / ".agentforpaper"))
-    d = base / "graphs"
+    d = graphs_dir()
     d.mkdir(parents=True, exist_ok=True)
     return d
 

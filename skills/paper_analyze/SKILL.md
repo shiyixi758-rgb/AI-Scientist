@@ -13,7 +13,7 @@ The user may provide:
 - An arXiv ID (e.g., `2412.03555`)
 - An arXiv URL (`https://arxiv.org/abs/2412.03555`)
 - A paper title (search for it first via web search)
-- A PDF file attachment (read with `read_file`)
+- A paper already available by arXiv ID
 
 If only a title is given, find the arXiv ID via web search first.
 
@@ -72,15 +72,11 @@ How does it relate to other papers in the field?
 
 **After producing the analysis, always save it to a file.**
 
-Use `write_file` to save to:
-```
-papers/[arxiv-id].md
-```
-inside the workspace (e.g., `papers/2412.03555.md`).
+Use `write_analysis(arxiv_id, content)` to save the analysis in the workspace.
 
 If the paper has no arXiv ID, use a slug of the title: `papers/hunyuan-video-2024.md`.
 
-Tell the user: "Analysis saved to `papers/[filename]` in your workspace. You can read it anytime with `read_file`."
+Tell the user it can be read later with `read_analysis(arxiv_id)`.
 
 After saving, offer:
 - "Should I add this paper to your reading list in USER.md?"

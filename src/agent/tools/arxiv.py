@@ -28,24 +28,19 @@ def _get_lock() -> asyncio.Lock:
     return _lock
 
 
-async def _fetch_atom(params: dict) -> list[dict[str, Any]]:
-    global _last_request
-    async with _get_lock():
-        gap = _RATE_DELAY - (time.monotonic() - _last_request)
-        if gap > 0:
-            await asyncio.sleep(gap)
-        _last_request = time.monotonic()
-        async with httpx.AsyncClient(timeout=20) as client:
-            resp = await client.get(_BASE, params=params)
-            resp.raise_for_status()
-
-    root = ET.fromstring(resp.text)
+def parse_atom_feed(text: str) -> list[dict[str, Any]]:
+    """Parse an arXiv Atom response into normalized metadata dictionaries."""
+    root = ET.fromstring(text)
     results = []
     for entry in root.findall(f"{{{_ATOM_NS}}}entry"):
         raw_id = entry.findtext(f"{{{_ATOM_NS}}}id") or ""
         arxiv_id = raw_id.rstrip("/").split("/")[-1].split("v")[0]
-        title = (entry.findtext(f"{{{_ATOM_NS}}}title") or "").strip()
-        summary = (entry.findtext(f"{{{_ATOM_NS}}}summary") or "").strip()
+        title = " ".join(
+            (entry.findtext(f"{{{_ATOM_NS}}}title") or "").split()
+        )
+        summary = " ".join(
+            (entry.findtext(f"{{{_ATOM_NS}}}summary") or "").split()
+        )
         published = entry.findtext(f"{{{_ATOM_NS}}}published") or ""
         year = int(published[:4]) if len(published) >= 4 else None
         authors = [
@@ -57,10 +52,30 @@ async def _fetch_atom(params: dict) -> list[dict[str, Any]]:
             "title": title,
             "year": year,
             "authors": authors[:5],
-            "abstract": summary[:400],
+            "abstract": summary,
             "url": f"https://arxiv.org/abs/{arxiv_id}",
         })
     return results
+
+
+async def _fetch_atom(
+    params: dict,
+    client: httpx.AsyncClient | None = None,
+) -> list[dict[str, Any]]:
+    global _last_request
+    async with _get_lock():
+        gap = _RATE_DELAY - (time.monotonic() - _last_request)
+        if gap > 0:
+            await asyncio.sleep(gap)
+        _last_request = time.monotonic()
+        if client is None:
+            async with httpx.AsyncClient(timeout=20) as owned_client:
+                resp = await owned_client.get(_BASE, params=params)
+        else:
+            resp = await client.get(_BASE, params=params)
+        resp.raise_for_status()
+
+    return parse_atom_feed(resp.text)
 
 
 @tool

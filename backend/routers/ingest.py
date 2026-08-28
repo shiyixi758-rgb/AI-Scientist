@@ -11,6 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from agent.config import uploads_dir
 from services.pdf_parser import parse_pdf
 from services.code_analyzer import analyze_repo, extract_searchable_chunks
 from services.embedder import aembed_texts
@@ -19,7 +20,7 @@ from services.chroma_store import upsert_paper, upsert_code_chunks
 router = APIRouter(prefix="/ingest", tags=["ingest"])
 
 # Temp staging area for uploaded PDFs
-_UPLOAD_DIR = Path("./data/uploads")
+_UPLOAD_DIR = uploads_dir()
 _UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -32,8 +33,10 @@ async def _ingest_pdf_background(tmp_path: Path, original_name: str) -> None:
     paper_id = hashlib.sha1(parsed["title"].encode()).hexdigest()[:16]
 
     # Build section list — always include abstract as first chunk
-    sections = [{"title": "abstract", "content": parsed["abstract"]}]
-    sections.extend(parsed["sections"])
+    sections = [
+        {"title": "abstract", "content": parsed["abstract"], "page": 1}
+    ]
+    sections.extend(parsed["page_chunks"])
 
     texts = [s["content"] for s in sections]
     embeddings = await aembed_texts(texts)

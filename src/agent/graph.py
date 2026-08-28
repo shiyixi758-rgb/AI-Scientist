@@ -19,18 +19,18 @@ date_injector: Injects the real-time date so relative expressions like
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
-from pathlib import Path
 from typing import Literal
 
 from langchain_core.messages import SystemMessage
-from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import create_react_agent
 from langgraph.types import Command
 from langgraph_supervisor import create_supervisor
 
+from agent.config import REPO_ROOT
+from agent.llm import create_qwen_llm
+from agent.prompts import load_skill, load_soul
 from agent.state import InputState
 from agent.tools.arxiv import arxiv_fetch, arxiv_search
 from agent.tools.file_ops import (
@@ -43,42 +43,17 @@ from agent.tools.paper_graph import build_graph_from_knowledge, list_graphs, que
 from agent.tools.rag import code_search, rag_search, recommend_papers
 from agent.tools.web_search import web_search
 
-# ── LLM ───────────────────────────────────────────────────────────────────────
-
-def _get_llm(temperature: float = 0.2) -> ChatOpenAI:
-    api_key = os.environ.get("DASHSCOPE_API_KEY", "")
-    if not api_key or api_key == "your-dashscope-api-key-here":
-        raise EnvironmentError(
-            "DASHSCOPE_API_KEY is not set. Add it to your .env file."
-        )
-    return ChatOpenAI(
-        model="qwen-plus",
-        api_key=api_key,
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
-        temperature=temperature,
-    )
-
-
 # ── Skill / soul loaders ───────────────────────────────────────────────────────
 
-_REPO_ROOT = Path(__file__).parents[3]
+_REPO_ROOT = REPO_ROOT
 
 
 def _skill(name: str) -> str:
-    path = _REPO_ROOT / "skills" / name / "SKILL.md"
-    if path.exists():
-        return path.read_text(encoding="utf-8")
-    return f"You are a specialist agent for {name}. Be helpful and precise."
+    return load_skill(name)
 
 
 def _soul() -> str:
-    path = _REPO_ROOT / "workspace" / "SOUL.md"
-    if path.exists():
-        return path.read_text(encoding="utf-8")
-    return (
-        "You are AgentForPaper, a personal AI research assistant specialising in "
-        "academic papers. Match the user's language (Chinese or English)."
-    )
+    return load_soul()
 
 
 # ── Date injector node ────────────────────────────────────────────────────────
@@ -136,7 +111,10 @@ and finish. Do NOT call the same agent twice in a row.
 
 def build_graph():
     """Compile and return the AgentForPaper graph with date injection."""
-    llm = _get_llm()
+    llm = create_qwen_llm(
+        prompt_version="legacy-supervisor-v1",
+        schema_version="messages-v1",
+    )
 
     # paper_search_expert: also has read_user_profile so it can personalise
     # results without an explicit supervisor → profile round-trip.
@@ -203,7 +181,11 @@ def build_graph():
             paper_search_agent, paper_analyze_agent, graph_agent,
             rag_agent, code_agent, profile_agent,
         ],
-        model=_get_llm(temperature=0.0),
+        model=create_qwen_llm(
+            temperature=0.0,
+            prompt_version="legacy-supervisor-v1",
+            schema_version="messages-v1",
+        ),
         prompt=_soul() + "\n\n" + _SUPERVISOR_INSTRUCTIONS,
         output_mode="last_message",
         add_handoff_messages=True,

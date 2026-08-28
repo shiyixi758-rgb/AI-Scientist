@@ -12,7 +12,7 @@ import httpx
 
 _BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 _MODEL = "text-embedding-v3"
-_BATCH_SIZE = 25  # DashScope allows up to 25 texts per request
+_BATCH_SIZE = 10  # text-embedding-v3 rejects batches larger than 10
 
 
 def _get_api_key() -> str:

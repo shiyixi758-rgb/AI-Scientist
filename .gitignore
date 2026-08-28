@@ -166,6 +166,7 @@ cython_debug/
 # Runtime data (ChromaDB, uploaded files, knowledge graphs)
 data/
 backend/data/
+data.backup-*/
 
 # Next.js build output & dependencies
 frontend/.next/

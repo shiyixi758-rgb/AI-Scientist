@@ -115,8 +115,15 @@ function extractReply(events: Array<{ event: string; data: unknown }>): string {
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const messages = body.messages ?? []
+  const messages = [...(body.messages ?? [])]
   const thread_id: string | undefined = body.thread_id
+  const prefixedContent = body.data?.prefixedContent
+  if (typeof prefixedContent === 'string' && messages.length > 0) {
+    messages[messages.length - 1] = {
+      ...messages[messages.length - 1],
+      content: prefixedContent,
+    }
+  }
 
   console.log('[chat] POST —', messages.length, 'msg(s), thread:', thread_id ?? 'new')
 

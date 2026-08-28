@@ -6,10 +6,11 @@ in the local workspace directory.
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from langchain_core.tools import tool
+
+from agent.config import workspace_dir
 
 _DEFAULT_USER_MD = """\
 # User Research Profile
@@ -35,7 +36,7 @@ _DEFAULT_USER_MD = """\
 
 
 def _workspace() -> Path:
-    base = Path(os.getenv("WORKSPACE_DIR", Path.home() / ".agentforpaper"))
+    base = workspace_dir()
     base.mkdir(parents=True, exist_ok=True)
     return base
 

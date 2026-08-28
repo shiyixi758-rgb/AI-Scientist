@@ -87,14 +87,22 @@ export default function KnowledgeGraph({
   const [isDraggingOver, setIsDraggingOver] = useState(false)
   const [status, setStatus] = useState('')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const graphLoaded = useRef(false)
 
   // ── Load graph on mount ───────────────────────────────────────────────────────
 
   useEffect(() => {
+    let cancelled = false
+    graphLoaded.current = false
     fetchGraph(graphName).then(g => {
+      if (cancelled) return
       setNodes(toFlowNodes(g.nodes) as FlowNode<AnyNodeData>[])
       setEdges(toFlowEdges(g.edges))
+      graphLoaded.current = true
     })
+    return () => {
+      cancelled = true
+    }
   }, [graphName, setNodes, setEdges])
 
   // ── Consume pending nodes (from PDF drop zone) ────────────────────────────────
@@ -114,24 +122,16 @@ export default function KnowledgeGraph({
 
   // ── Auto-save on layout change ───────────────────────────────────────────────
 
-  const scheduleSave = useCallback(
-    (ns: FlowNode<AnyNodeData>[]) => {
+  useEffect(() => {
+    if (!graphLoaded.current) return
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      saveGraph(graphName, fromFlowGraph(nodes, edges))
+    }, 500)
+    return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(() => {
-        const graph = fromFlowGraph(ns, edges)
-        saveGraph(graphName, graph)
-      }, 1500)
-    },
-    [edges, graphName]
-  )
-
-  const handleNodesChange: typeof onNodesChange = useCallback(
-    changes => {
-      onNodesChange(changes)
-      setNodes(ns => { scheduleSave(ns); return ns })
-    },
-    [onNodesChange, setNodes, scheduleSave]
-  )
+    }
+  }, [nodes, edges, graphName])
 
   // ── Edge creation ────────────────────────────────────────────────────────────
 
@@ -190,6 +190,7 @@ export default function KnowledgeGraph({
         id: node.id,
         type: node.type === 'codeNode' ? 'code' : 'paper',
         data: node.data as { label: string },
+        position: node.position,
       } as GraphNode)
     },
     [onNodeSelect]
@@ -219,7 +220,7 @@ export default function KnowledgeGraph({
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        onNodesChange={handleNodesChange}
+        onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onNodeClick={onNodeClick as (e: React.MouseEvent, n: FlowNode) => void}

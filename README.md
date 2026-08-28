@@ -50,6 +50,46 @@
   └─ LangSmith Studio（可视化调试）
 ```
 
+### 科研假设流水线（第一阶段）
+
+`langgraph.json` 还注册了独立的 `hypothesis` graph。它不是自由路由的角色扮演群聊，而是一个有界状态机：
+
+```text
+证据策展（唯一可检索） → 模式发现 ┐
+                              ├→ 实验设计 → 科学计算 → 独立证伪审稿
+                    机制推演 ┘                             ↓
+确定性控制器 ← 引用/数据/推理/方法/结果校验 ←──────────────┘
+      ├─ 只返工失败产物（最多 2 轮）
+      ├─ 无变化或超预算时明确停止
+      └─ 通过后确定性编译 ScientificResearchPlan
+```
+
+智能体通过版本化 Pydantic 产物协作，不共享冗长聊天记录。引用核验、数据集元数据和科学计算由普通代码校验，不能由模型自行宣布正确。每次运行的中间产物保存在 `data/artifacts/<run_id>/`。
+
+比赛演示问题使用版本化证据包
+`evidence_packs/uncertainty-tool-reliability-v1.json`。调用 `hypothesis`
+graph 时在 `ResearchBrief` 中设置：
+
+```json
+{
+  "question": "Can uncertainty-aware verification improve tool-calling reliability in large language model agents?",
+  "evidence_pack_id": "uncertainty-tool-reliability-v1"
+}
+```
+
+该模式会通过 arXiv API 核验论文，并联合 Hugging Face 仓库 API 与
+datasets-server 核验数据集版本、许可证、字段、切分和样本量；任一标题、
+标识符或数据可加载性无法确认时，证据策展直接失败，不降级为模型猜测。
+
+旧版本如果在 `backend/data/` 留有数据，可先预览再迁移：
+
+```powershell
+python scripts/migrate_data.py
+python scripts/migrate_data.py --apply
+```
+
+正式迁移会先备份目标目录，不覆盖冲突文件；重复执行不会再次复制相同文件。
+
 ---
 
 ## 技术栈
@@ -162,6 +202,14 @@
 - Python 3.10+，conda 环境 `nanobot`
 - Node.js 18+
 - DashScope API Key（通义千问）
+
+首次配置或重建 `nanobot` 环境时，在仓库根目录安装统一依赖：
+
+```powershell
+conda activate nanobot
+python -m pip install -e ".[dev]"
+python -m pip install -r backend/requirements.txt
+```
 
 ### 1. 启动 LangGraph Agent
 

@@ -25,9 +25,10 @@ export function toFlowNodes(graphNodes: GraphNode[]): Node[] {
     return {
       id: n.id,
       type: n.type === 'paper' ? 'paperNode' : 'codeNode',
-      position: { x: (idx % 5) * 220, y: Math.floor(idx / 5) * 160 },
+      position: n.position ?? { x: (idx % 5) * 220, y: Math.floor(idx / 5) * 160 },
       data: {
         ...n.data,
+        type: n.type,
         color: col,
       },
       style: {
@@ -59,7 +60,7 @@ export function toFlowEdges(graphEdges: GraphEdge[]): Edge[] {
   }
 
   return graphEdges.map((e, idx) => ({
-    id: `e-${idx}`,
+    id: e.id ?? `e-${idx}`,
     source: e.source,
     target: e.target,
     label: e.label,
@@ -72,12 +73,17 @@ export function toFlowEdges(graphEdges: GraphEdge[]): Edge[] {
 
 export function fromFlowGraph(nodes: Node[], edges: Edge[]): KnowledgeGraph {
   return {
-    nodes: nodes.map(n => ({
-      id: n.id,
-      type: (n.data.type as 'paper' | 'code') ?? 'paper',
-      data: n.data as { label: string },
-    })),
+    nodes: nodes.map(n => {
+      const { color: _color, type: _type, ...data } = n.data
+      return {
+        id: n.id,
+        type: n.type === 'codeNode' ? 'code' : 'paper',
+        data: data as { label: string },
+        position: n.position,
+      }
+    }),
     edges: edges.map(e => ({
+      id: e.id,
       source: e.source,
       target: e.target,
       label: (e.label as string) ?? 'relates-to',

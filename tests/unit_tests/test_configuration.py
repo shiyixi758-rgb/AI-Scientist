@@ -1,9 +1,10 @@
-from langgraph.pregel import Pregel
+import importlib
+import sys
 
-from agent.graph import graph
 
+def test_agent_package_does_not_eagerly_build_graph() -> None:
+    sys.modules.pop("agent.graph", None)
+    import agent
 
-def test_placeholder() -> None:
-    # TODO: You can add actual unit tests
-    # for your graph and other logic here.
-    assert isinstance(graph, Pregel)
+    importlib.reload(agent)
+    assert "agent.graph" not in sys.modules

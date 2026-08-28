@@ -9,18 +9,17 @@ Collections:
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
 from typing import Any
 
 import chromadb
 
-_DATA_DIR = Path(os.environ.get("CHROMA_DIR", "./data/.chroma"))
+from agent.config import chroma_dir
 
 
 def _get_client() -> chromadb.PersistentClient:
-    _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(path=str(_DATA_DIR))
+    data_dir = chroma_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    return chromadb.PersistentClient(path=str(data_dir))
 
 
 def get_papers_collection() -> chromadb.Collection:
@@ -40,27 +39,31 @@ def get_code_collection() -> chromadb.Collection:
 def upsert_paper(
     paper_id: str,
     title: str,
-    sections: list[dict[str, str]],
+    sections: list[dict[str, Any]],
     embeddings: list[list[float]],
     year: str = "",
     file_path: str = "",
 ) -> None:
     """Upsert all sections of a paper into the papers collection."""
     col = get_papers_collection()
+    existing = col.get(where={"paper_id": paper_id}, include=[])
+    if existing["ids"]:
+        col.delete(ids=existing["ids"])
     ids, docs, metas, embs = [], [], [], []
     for idx, (section, emb) in enumerate(zip(sections, embeddings)):
         chunk_id = f"{paper_id}__sec{idx}"
         ids.append(chunk_id)
         docs.append(section["content"][:2000])
-        metas.append(
-            {
-                "paper_id": paper_id,
-                "section": section["title"],
-                "title": title,
-                "year": year,
-                "file_path": file_path,
-            }
-        )
+        metadata: dict[str, Any] = {
+            "paper_id": paper_id,
+            "section": section["title"],
+            "title": title,
+            "year": year,
+            "file_path": file_path,
+        }
+        if isinstance(section.get("page"), int):
+            metadata["page"] = section["page"]
+        metas.append(metadata)
         embs.append(emb)
     col.upsert(ids=ids, documents=docs, metadatas=metas, embeddings=embs)
 

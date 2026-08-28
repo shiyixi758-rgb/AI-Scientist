@@ -1,0 +1,61 @@
+{
+  "pack_id": "uncertainty-tool-reliability-v1",
+  "version": "1.0.0",
+  "brief": {
+    "question": "Can uncertainty-aware verification improve tool-calling reliability in large language model agents?",
+    "domain": "computer_science",
+    "constraints": [
+      "Use only references resolved through official arXiv metadata",
+      "Use only source datasets resolved through official provider APIs",
+      "Report a falsifiable comparison against ungated tool execution"
+    ],
+    "seed_queries": [
+      "LLM agent confidence calibration tool calling verification",
+      "uncertainty aware tool use agent reliability",
+      "function calling benchmark calibrated confidence"
+    ],
+    "max_sources": 8
+  },
+  "arxiv_sources": [
+    {
+      "identifier": "2601.07264",
+      "title": "The Confidence Dichotomy: Analyzing and Mitigating Miscalibration in Tool-Use Agents",
+      "pdf_sha256": "00989ba6302c327de311d3c15cde3adcbdac1899ecc9564fa10755d83cb77aab",
+      "evidence_page": 1
+    },
+    {
+      "identifier": "2601.15778",
+      "title": "Agentic Confidence Calibration",
+      "pdf_sha256": "02efe75f3cde277d7fd59f70912fbb7f8ebfb3be63762dc866d20c67075fbfbf",
+      "evidence_page": 1
+    },
+    {
+      "identifier": "2504.20168",
+      "title": "MICE for CATs: Model-Internal Confidence Estimation for Calibrating Agents with Tools",
+      "pdf_sha256": "f77227dc04a1944f7f40e4ec2a2c68691f6262c51ca0b49c10268ce3d6506e56",
+      "evidence_page": 1
+    },
+    {
+      "identifier": "2409.00920",
+      "title": "ToolACE: Winning the Points of LLM Function Calling",
+      "pdf_sha256": "493d43589b1e749c6ebf784d19096b151ae4dffb8303cbe4a5ea6495c946b275",
+      "evidence_page": 1
+    },
+    {
+      "identifier": "2307.16789",
+      "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+      "pdf_sha256": "295299721d67b250661fb6598bee86a2e9fe766241fdc08dd7cf389e984b4d1a",
+      "evidence_page": 1
+    }
+  ],
+  "datasets": [
+    {
+      "name": "tuandunghcmut/toolbench-v1",
+      "role": "source"
+    },
+    {
+      "name": "NousResearch/hermes-function-calling-v1",
+      "role": "source"
+    }
+  ]
+}

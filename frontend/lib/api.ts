@@ -10,6 +10,7 @@ const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? 'http://localhost:8000'
 export interface PaperNode {
   id: string
   type: 'paper'
+  position?: { x: number; y: number }
   data: {
     label: string
     abstract?: string
@@ -21,6 +22,7 @@ export interface PaperNode {
 export interface CodeNode {
   id: string
   type: 'code'
+  position?: { x: number; y: number }
   data: {
     label: string
     path?: string
@@ -31,6 +33,7 @@ export interface CodeNode {
 export type GraphNode = PaperNode | CodeNode
 
 export interface GraphEdge {
+  id?: string
   source: string
   target: string
   label: string
@@ -141,7 +144,7 @@ export async function addNodeToGraph(name: string, node: GraphNode): Promise<Kno
   const res = await fetch(`${BACKEND}/graph/${name}/node`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: node.id, label: node.data.label, type: node.type, metadata: node.data }),
+    body: JSON.stringify(node),
   })
   if (!res.ok) throw new Error(await res.text())
   return normalizeGraph(await res.json())
